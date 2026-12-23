@@ -1,0 +1,696 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToDoリスト</title>
+
+  <style>
+    /* ===== CSS：デザイン ===== */
+
+    body {
+      font-family: sans-serif;
+      background-color: #d9ecff;
+      padding: 20px;
+      margin: 0;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      color: #555;
+    }
+
+    /* タスク入力欄 */
+    .input-area {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background-color: #79b9e8;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      opacity: 0.8;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #555;
+      outline-offset: 2px;
+    }
+
+    /* 追加時の優先度と期限 */
+    .new-task-settings {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      width: 100%;
+      box-sizing: border-box;
+      margin-bottom: 20px;
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      align-items: stretch;
+    }
+
+    /* 優先度と期限のラベルを左揃え */
+    .settings-label {
+      font-size: 12px;
+      color: #777;
+      margin-bottom: 5px;
+      text-align: left;
+    }
+
+    /* 優先度と期限の入力枠を同じ大きさにする */
+    .new-task-settings select,
+    .new-task-settings input {
+      display: block;
+      width: 100%;
+      height: 36px;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .new-task-settings input {
+      max-width: none;
+    }
+
+    /* 犬のイラストとメッセージ */
+    .task-area {
+      position: relative;
+      padding-top: 65px;
+    }
+
+    .dog-decoration {
+      position: absolute;
+      top: 0;
+      width: 65px;
+      height: 65px;
+    }
+
+    .dog-left {
+      left: 5px;
+    }
+
+    .dog-right {
+      right: 5px;
+    }
+
+    .encourage-message {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      color: #777;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    /* タスク一覧 */
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.7);
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+
+    .todo-content {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .todo-text {
+      overflow-wrap: anywhere;
+    }
+
+    .completed {
+      color: #aaa;
+      text-decoration: line-through;
+    }
+
+    /* 重要なタスクの文字色 */
+    .important {
+      color: #E57373;
+      font-weight: bold;
+    }
+
+    /* 重要なタスクのチェックボックス */
+    .important-checkbox {
+      accent-color: #E57373;
+      filter: drop-shadow(0 0 2px #E57373);
+    }
+
+    /* 重要度と期限の編集欄 */
+    .edit-area {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .priority-edit,
+    .todo-date {
+      padding: 6px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 12px;
+      max-width: 100%;
+    }
+
+    /* 期限切れの日付 */
+    .soon {
+      color: #E57373;
+    }
+
+    /* 削除ボタンと残り日数 */
+    .action-area {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .delete-button {
+      background-color: #E57373;
+      padding: 7px 10px;
+    }
+
+    .remaining-days {
+      font-size: 11px;
+      color: #777;
+      white-space: nowrap;
+    }
+
+    .remaining-days.soon,
+    .remaining-days.overdue {
+      color: #E57373;
+    }
+
+    #todo-count {
+      text-align: center;
+      color: #777;
+      margin-top: 15px;
+    }
+
+    #empty-message {
+      text-align: center;
+      color: #999;
+      padding: 15px;
+    }
+
+    @media (max-width: 400px) {
+      .dog-decoration {
+        width: 55px;
+        height: 55px;
+      }
+
+      .encourage-message {
+        font-size: 11px;
+      }
+
+      .todo-item {
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== HTML：画面の構造 ===== -->
+
+  <div class="container">
+    <h1>🐾 ToDoリスト 🐾</h1>
+
+    <!-- タスク入力欄 -->
+    <div class="input-area">
+      <input
+        type="text"
+        id="todo-input"
+        placeholder="やることを入力してね"
+        aria-label="新しいタスク"
+      >
+      <button id="add-button">追加</button>
+    </div>
+
+    <!-- 追加するときの優先度と期限 -->
+    <div class="new-task-settings">
+
+      <div class="setting-group">
+        <div class="settings-label">⭐ 優先度</div>
+        <select id="new-priority" aria-label="追加するタスクの優先度">
+          <option value="normal">通常</option>
+          <option value="high">高い</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <div class="settings-label">📅 期限</div>
+        <input
+          type="date"
+          id="new-due-date"
+          aria-label="追加するタスクの期限"
+        >
+      </div>
+
+    </div>
+
+    <!-- 犬のイラストとタスク一覧 -->
+    <div class="task-area">
+
+      <!-- 左側の犬 -->
+      <svg class="dog-decoration dog-left"
+           viewBox="0 0 100 100"
+           role="img"
+           aria-label="茶色の犬">
+
+        <ellipse cx="50" cy="58" rx="35" ry="32" fill="#C98B55"/>
+        <ellipse cx="19" cy="42" rx="13" ry="25" fill="#75452E"/>
+        <ellipse cx="81" cy="42" rx="13" ry="25" fill="#75452E"/>
+        <ellipse cx="50" cy="60" rx="23" ry="19" fill="#F4D5B2"/>
+        <circle cx="39" cy="48" r="3" fill="#333"/>
+        <circle cx="61" cy="48" r="3" fill="#333"/>
+        <ellipse cx="50" cy="60" rx="5" ry="4" fill="#333"/>
+
+        <path d="M45 68 Q50 73 55 68"
+              stroke="#75452E"
+              stroke-width="2"
+              fill="none"/>
+
+        <path d="M23 83 Q50 94 77 83"
+              stroke="#E57373"
+              stroke-width="8"
+              fill="none"/>
+
+        <circle cx="50" cy="88" r="5" fill="#FFD966"/>
+      </svg>
+
+      <!-- メッセージ -->
+      <div class="encourage-message">
+        いっしょにがんばろう！
+      </div>
+
+      <!-- 右側の犬 -->
+      <svg class="dog-decoration dog-right"
+           viewBox="0 0 100 100"
+           role="img"
+           aria-label="クリーム色の犬">
+
+        <ellipse cx="50" cy="58" rx="35" ry="32" fill="#F0D5A8"/>
+        <ellipse cx="19" cy="42" rx="13" ry="25" fill="#C9A477"/>
+        <ellipse cx="81" cy="42" rx="13" ry="25" fill="#C9A477"/>
+        <ellipse cx="50" cy="60" rx="23" ry="19" fill="#FFF0D5"/>
+        <circle cx="39" cy="48" r="3" fill="#333"/>
+        <circle cx="61" cy="48" r="3" fill="#333"/>
+        <ellipse cx="50" cy="60" rx="5" ry="4" fill="#333"/>
+
+        <path d="M45 68 Q50 73 55 68"
+              stroke="#C9A477"
+              stroke-width="2"
+              fill="none"/>
+
+        <path d="M23 83 Q50 94 77 83"
+              stroke="#79B9E8"
+              stroke-width="8"
+              fill="none"/>
+
+        <circle cx="50" cy="88" r="5" fill="#FFD966"/>
+      </svg>
+
+      <!-- タスク一覧 -->
+      <ul id="todo-list"></ul>
+    </div>
+
+    <!-- タスクが0件のとき -->
+    <p id="empty-message">やることはまだありません！</p>
+
+    <!-- タスクの件数 -->
+    <p id="todo-count"></p>
+  </div>
+
+
+  <!-- ===== JavaScript：アプリの動き ===== -->
+
+  <script>
+    // 保存するときに使う名前
+    const STORAGE_KEY = "simple-todo-list";
+
+    // HTMLの要素を取得
+    const todoInput = document.getElementById("todo-input");
+    const addButton = document.getElementById("add-button");
+    const todoList = document.getElementById("todo-list");
+    const todoCount = document.getElementById("todo-count");
+    const emptyMessage = document.getElementById("empty-message");
+
+    // 追加時の優先度と期限の入力欄
+    const newPriority = document.getElementById("new-priority");
+    const newDueDate = document.getElementById("new-due-date");
+
+    // タスクを保存する配列
+    let todos = [];
+
+    // 保存されたタスクを読み込む
+    function loadTodos() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+
+        if (saved) {
+          const loadedTodos = JSON.parse(saved);
+
+          if (Array.isArray(loadedTodos)) {
+            todos = loadedTodos.map(todo => ({
+              id: todo.id || Date.now() + Math.random(),
+              text: String(todo.text || ""),
+              completed: Boolean(todo.completed),
+              priority: todo.priority || "normal",
+              dueDate: todo.dueDate || ""
+            }));
+          }
+        }
+      } catch (error) {
+        todos = [];
+      }
+    }
+
+    // タスクを保存する
+    function saveTodos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      } catch (error) {
+        console.log("保存できませんでした。");
+      }
+    }
+
+    // 今日の日付を取得する
+    function getToday() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, "0");
+      const day = String(today.getDate()).padStart(2, "0");
+
+      return `${year}-${month}-${day}`;
+    }
+
+    // 期限までの残り日数を計算する
+    function getRemainingDays(dueDate) {
+      if (!dueDate) {
+        return null;
+      }
+
+      const today = new Date(getToday() + "T00:00:00");
+      const due = new Date(dueDate + "T00:00:00");
+
+      return Math.round((due - today) / (1000 * 60 * 60 * 24));
+    }
+
+    // 残り日数の文字を作る
+    function getRemainingText(todo) {
+      if (!todo.dueDate) {
+        return "";
+      }
+
+      const days = getRemainingDays(todo.dueDate);
+
+      if (days > 10) {
+        return "";
+      }
+
+      if (days > 0) {
+        return `あと${days}日`;
+      }
+
+      if (days === 0) {
+        return "今日まで";
+      }
+
+      return `${Math.abs(days)}日超過`;
+    }
+
+    // 重要度が高い順、期限が早い順に並べる
+    function sortTodos() {
+      todos.sort((a, b) => {
+        const priorityA = a.priority === "high" ? 0 : 1;
+        const priorityB = b.priority === "high" ? 0 : 1;
+
+        if (priorityA !== priorityB) {
+          return priorityA - priorityB;
+        }
+
+        if (!a.dueDate && !b.dueDate) return 0;
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+
+        return a.dueDate.localeCompare(b.dueDate);
+      });
+    }
+
+    // タスク一覧を画面に表示する
+    function renderTodos() {
+      sortTodos();
+      todoList.innerHTML = "";
+
+      const remainingCount = todos.filter(todo => !todo.completed).length;
+
+      // 件数表示
+      if (todos.length === 0) {
+        todoCount.textContent = "";
+        emptyMessage.style.display = "block";
+      } else {
+        todoCount.textContent =
+          `残り ${remainingCount} / 全 ${todos.length} 件`;
+        emptyMessage.style.display = "none";
+      }
+
+      // タスクを1つずつ表示する
+      todos.forEach(todo => {
+        const li = document.createElement("li");
+        li.className = "todo-item";
+
+        // チェックボックスとタスク名
+        const content = document.createElement("div");
+        content.className = "todo-content";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = todo.completed;
+        checkbox.setAttribute("aria-label", "完了にする");
+
+        checkbox.addEventListener("change", () => {
+          todo.completed = checkbox.checked;
+          saveTodos();
+          renderTodos();
+        });
+
+        if (todo.priority === "high") {
+          checkbox.classList.add("important-checkbox");
+        }
+
+        const text = document.createElement("span");
+        text.className = "todo-text";
+        text.textContent = todo.text;
+
+        if (todo.completed) {
+          text.classList.add("completed");
+        } else if (todo.priority === "high") {
+          text.classList.add("important");
+        }
+
+        content.appendChild(checkbox);
+        content.appendChild(text);
+
+        // 重要度と期限の編集欄
+        const editArea = document.createElement("div");
+        editArea.className = "edit-area";
+
+        // 重要度を変更する
+        const prioritySelect = document.createElement("select");
+        prioritySelect.className = "priority-edit";
+        prioritySelect.setAttribute("aria-label", "重要度");
+
+        const normalOption = document.createElement("option");
+        normalOption.value = "normal";
+        normalOption.textContent = "通常";
+
+        const highOption = document.createElement("option");
+        highOption.value = "high";
+        highOption.textContent = "高い";
+
+        prioritySelect.appendChild(normalOption);
+        prioritySelect.appendChild(highOption);
+        prioritySelect.value = todo.priority;
+
+        prioritySelect.addEventListener("change", () => {
+          todo.priority = prioritySelect.value;
+          saveTodos();
+          renderTodos();
+        });
+
+        // 期限を変更する
+        const dateInput = document.createElement("input");
+        dateInput.type = "date";
+        dateInput.className = "todo-date";
+        dateInput.value = todo.dueDate;
+        dateInput.setAttribute("aria-label", "期限");
+
+        dateInput.addEventListener("change", () => {
+          todo.dueDate = dateInput.value;
+          saveTodos();
+          renderTodos();
+        });
+
+        // 期限が今日以前で未完了なら赤文字
+        if (
+          todo.dueDate &&
+          getRemainingDays(todo.dueDate) <= 0 &&
+          !todo.completed
+        ) {
+          dateInput.classList.add("soon");
+        }
+
+        editArea.appendChild(prioritySelect);
+        editArea.appendChild(dateInput);
+
+        // 削除ボタンと残り日数
+        const actionArea = document.createElement("div");
+        actionArea.className = "action-area";
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "削除";
+        deleteButton.setAttribute("aria-label", "タスクを削除");
+
+        deleteButton.addEventListener("click", () => {
+          todos = todos.filter(item => item.id !== todo.id);
+          saveTodos();
+          renderTodos();
+        });
+
+        actionArea.appendChild(deleteButton);
+
+        // 残り日数を表示する
+        const remainingText = getRemainingText(todo);
+
+        if (remainingText) {
+          const remainingDays = document.createElement("span");
+          remainingDays.className = "remaining-days";
+          remainingDays.textContent = remainingText;
+
+          if (todo.completed) {
+            remainingDays.style.color = "#aaa";
+          } else if (getRemainingDays(todo.dueDate) <= 0) {
+            remainingDays.classList.add("overdue");
+          } else {
+            remainingDays.classList.add("soon");
+          }
+
+          actionArea.appendChild(remainingDays);
+        }
+
+        li.appendChild(content);
+        li.appendChild(editArea);
+        li.appendChild(actionArea);
+
+        todoList.appendChild(li);
+      });
+    }
+
+    // 新しいタスクを追加する
+    function addTodo() {
+      const text = todoInput.value.trim();
+
+      // 空欄なら追加しない
+      if (text === "") {
+        return;
+      }
+
+      const newTodo = {
+        id: Date.now() + Math.random(),
+        text: text,
+        completed: false,
+        priority: newPriority.value,
+        dueDate: newDueDate.value
+      };
+
+      todos.push(newTodo);
+
+      // 入力欄を初期状態に戻す
+      todoInput.value = "";
+      newPriority.value = "normal";
+      newDueDate.value = "";
+
+      saveTodos();
+      renderTodos();
+
+      // 入力欄にカーソルを戻す
+      todoInput.focus();
+    }
+
+    // 追加ボタンを押したとき
+    addButton.addEventListener("click", addTodo);
+
+    // Enterキーでも追加できるようにする
+    todoInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        addTodo();
+      }
+    });
+
+    // 最初に保存データを読み込んで表示する
+    loadTodos();
+    renderTodos();
+
+  </script>
+
+</body>
+</html>
